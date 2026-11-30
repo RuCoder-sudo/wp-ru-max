@@ -1,4 +1,4 @@
-/* WP Ru-max PRO frontend v1.0.72 — configurable fields and separate MAX form routing. */
+/* WP Ru-max PRO frontend v1.0.73 — configurable message field and separate MAX form routing. */
 (function () {
   var menu = document.getElementById('wp-ru-max-pro-menu');
   var icon = document.getElementById('wp-ru-max-icon');
@@ -26,7 +26,21 @@
       var heading = panel.querySelector('.wprmp-panel-brand h3');
       var status = panel.querySelector('.wprmp-panel-brand small');
       if (heading) heading.textContent = mode === 'contact_form' ? 'Форма обратной связи' : 'Живой чат';
-      if (status) status.textContent = mode === 'contact_form' ? 'Обычная заявка без переписки' : (window.wpRuMaxProFront && wpRuMaxProFront.managerOnline ? 'Менеджер онлайн' : 'Сообщение попадёт менеджеру');
+      if (status) {
+        status.textContent = mode === 'contact_form' ? '' : (window.wpRuMaxProFront && wpRuMaxProFront.managerOnline ? 'Менеджер онлайн' : 'Сообщение попадёт менеджеру');
+        status.style.display = mode === 'contact_form' ? 'none' : '';
+      }
+      var messageField = panel.querySelector('.wprmp-message-field');
+      var messageInput = messageField && messageField.querySelector('textarea[name="message"]');
+      if (messageField && messageInput) {
+        var isContactForm = mode === 'contact_form';
+        var contactVisible = messageField.getAttribute('data-contact-visible') !== '0';
+        var contactRequired = messageField.getAttribute('data-contact-required') === '1';
+        messageField.hidden = isContactForm && !contactVisible;
+        messageInput.disabled = isContactForm && !contactVisible;
+        messageInput.required = isContactForm ? contactVisible && contactRequired : true;
+        if (isContactForm && !contactVisible) messageInput.value = '';
+      }
       panel.classList.add('is-open'); panel.setAttribute('aria-hidden', 'false');
       var channel = panel.querySelector('input[name="channel"]'); if (channel) channel.value = mode;
       var consents = panel.querySelector('.wprmp-consents');
