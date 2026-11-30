@@ -188,12 +188,8 @@ class WP_Ru_Max_Pro_Admin {
             );
             $field = is_array( $form_fields_raw[ $field_key ] ?? null ) ? $form_fields_raw[ $field_key ] : array();
             $settings['chat']['form_fields'][ $field_key ] = array(
-                'visible' => in_array( $field_key, array( 'message' ), true )
-                    ? true
-                    : wp_ru_max_pro_bool( $field['visible'] ?? $field_default['visible'], $field_default['visible'] ),
-                'required' => in_array( $field_key, array( 'message' ), true )
-                    ? true
-                    : wp_ru_max_pro_bool( $field['required'] ?? $field_default['required'], $field_default['required'] ),
+                'visible' => wp_ru_max_pro_bool( $field['visible'] ?? $field_default['visible'], $field_default['visible'] ),
+                'required' => wp_ru_max_pro_bool( $field['required'] ?? $field_default['required'], $field_default['required'] ),
                 'label' => $this->text( $field['label'] ?? $field_default['label'] ) ?: $field_default['label'],
                 'placeholder' => $this->text( $field['placeholder'] ?? $field_default['placeholder'] ) ?: $field_default['placeholder'],
             );
@@ -315,8 +311,8 @@ class WP_Ru_Max_Pro_Admin {
                         $field = $chat['form_fields'][ $field_key ] ?? array(); ?>
                         <div class="wprmp-form-field-row" data-form-field-row="<?php echo esc_attr( $field_key ); ?>">
                             <strong><?php echo esc_html( $field_title ); ?></strong>
-                            <label><input type="checkbox" data-form-field="<?php echo esc_attr( $field_key ); ?>" data-form-property="visible" <?php checked( ! empty( $field['visible'] ) ); ?> <?php disabled( 'message' === $field_key ); ?>> Показывать</label>
-                            <label><input type="checkbox" data-form-field="<?php echo esc_attr( $field_key ); ?>" data-form-property="required" <?php checked( ! empty( $field['required'] ) ); ?> <?php disabled( 'message' === $field_key ); ?>> Обязательное</label>
+                            <label><input type="checkbox" data-form-field="<?php echo esc_attr( $field_key ); ?>" data-form-property="visible" <?php checked( ! empty( $field['visible'] ) ); ?>> Показывать</label>
+                            <label><input type="checkbox" data-form-field="<?php echo esc_attr( $field_key ); ?>" data-form-property="required" <?php checked( ! empty( $field['required'] ) ); ?>> Обязательное</label>
                             <label>Подпись<input type="text" data-form-field="<?php echo esc_attr( $field_key ); ?>" data-form-property="label" value="<?php echo esc_attr( $field['label'] ?? $field_title ); ?>"></label>
                             <label>Подсказка<input type="text" data-form-field="<?php echo esc_attr( $field_key ); ?>" data-form-property="placeholder" value="<?php echo esc_attr( $field['placeholder'] ?? $field_title ); ?>"></label>
                         </div>
