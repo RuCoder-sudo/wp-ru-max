@@ -200,8 +200,8 @@ function wp_ru_max_pro_settings() {
     foreach ( $form_field_defaults as $field_key => $field_default ) {
         $field = is_array( $saved_form_fields[ $field_key ] ?? null ) ? $saved_form_fields[ $field_key ] : array();
         $settings['chat']['form_fields'][ $field_key ] = array(
-            'visible' => 'message' === $field_key ? true : wp_ru_max_pro_bool( $field['visible'] ?? $field_default['visible'], $field_default['visible'] ),
-            'required' => 'message' === $field_key ? true : wp_ru_max_pro_bool( $field['required'] ?? $field_default['required'], $field_default['required'] ),
+            'visible' => wp_ru_max_pro_bool( $field['visible'] ?? $field_default['visible'], $field_default['visible'] ),
+            'required' => wp_ru_max_pro_bool( $field['required'] ?? $field_default['required'], $field_default['required'] ),
             'label' => sanitize_text_field( $field['label'] ?? $field_default['label'] ) ?: $field_default['label'],
             'placeholder' => sanitize_text_field( $field['placeholder'] ?? $field_default['placeholder'] ) ?: $field_default['placeholder'],
         );
