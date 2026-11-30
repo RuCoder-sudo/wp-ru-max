@@ -150,6 +150,10 @@ class WP_Ru_Max_Pro_Widget {
                         <input name="<?php echo esc_attr( $field_key ); ?>" type="<?php echo esc_attr( $input_type ); ?>" aria-label="<?php echo esc_attr( $field['label'] ?? $field_key ); ?>" placeholder="<?php echo esc_attr( $field['placeholder'] ?? $field['label'] ?? $field_key ); ?>" autocomplete="<?php echo 'name' === $field_key ? 'name' : ( 'phone' === $field_key ? 'tel' : 'email' ); ?>" <?php echo ! empty( $field['required'] ) ? 'required' : ''; ?>>
                     <?php endforeach; ?>
                 </div>
+                    <?php $message_field = $form_fields['message'] ?? array( 'label' => 'Сообщение', 'placeholder' => 'Напишите сообщение' ); ?>
+                    <div class="wprmp-message-field" data-contact-visible="<?php echo ! empty( $message_field['visible'] ) ? '1' : '0'; ?>" data-contact-required="<?php echo ! empty( $message_field['required'] ) ? '1' : '0'; ?>">
+                        <textarea name="message" aria-label="<?php echo esc_attr( $message_field['label'] ); ?>" placeholder="<?php echo esc_attr( $message_field['placeholder'] ); ?>" required></textarea>
+                    </div>
                     <?php if ( $privacy_consent_enabled || $mailing_consent_enabled ) : ?>
                         <div class="wprmp-consents">
                             <?php if ( $privacy_consent_enabled ) : ?>
@@ -160,7 +164,7 @@ class WP_Ru_Max_Pro_Widget {
                             <?php endif; ?>
                         </div>
                     <?php endif; ?>
-                    <?php $message_field = $form_fields['message'] ?? array( 'label' => 'Сообщение', 'placeholder' => 'Напишите сообщение' ); ?><textarea name="message" aria-label="<?php echo esc_attr( $message_field['label'] ); ?>" placeholder="<?php echo esc_attr( $message_field['placeholder'] ); ?>" required></textarea><button type="submit">Отправить сообщение <span>→</span></button><span class="wprmp-form-status" role="status"></span>
+                    <button type="submit">Отправить сообщение <span>→</span></button><span class="wprmp-form-status" role="status"></span>
                 </form>
                 <?php if ( ! empty( $faq ) ) : ?><div class="wprmp-faq"><strong>Частые вопросы</strong><?php foreach ( $faq as $item ) : ?><button type="button" class="wprmp-faq-item"><span><?php echo esc_html( $item['question'] ); ?></span><i><?php echo esc_html( $item['answer'] ); ?></i></button><?php endforeach; ?></div><?php endif; ?>
                 <?php if ( ! empty( $quick_buttons ) ) : ?><div class="wprmp-quick-buttons"><?php foreach ( $quick_buttons as $button ) : ?><button type="button" data-message="<?php echo esc_attr( $button['message'] ); ?>"><?php echo esc_html( $button['label'] ); ?></button><?php endforeach; ?></div><?php endif; ?>
@@ -230,7 +234,16 @@ class WP_Ru_Max_Pro_Widget {
             $is_new_conversation = true;
         }
         $form_fields = $settings['chat']['form_fields'] ?? array();
-        if ( '' === $message ) wp_send_json_error( 'Введите сообщение.' );
+        $message_field = $form_fields['message'] ?? array( 'visible' => true, 'required' => true );
+        if ( 'contact_form' === $channel ) {
+            if ( empty( $message_field['visible'] ) ) {
+                $message = '';
+            } elseif ( ! empty( $message_field['required'] ) && '' === trim( $message ) ) {
+                wp_send_json_error( 'Заполните обязательное поле: сообщение.' );
+            }
+        } elseif ( '' === trim( $message ) ) {
+            wp_send_json_error( 'Введите сообщение.' );
+        }
         if ( $is_new_conversation ) {
             $submitted_fields = array(
                 'name' => $name,
