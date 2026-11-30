@@ -295,7 +295,7 @@
 #wp-ru-max-widget #wp-ru-max-contacts-menu .wprmp-panel.is-open{display:block}
  #wp-ru-max-widget #wp-ru-max-contacts-menu.is-open{pointer-events:auto}
 #wp-ru-max-widget #wp-ru-max-contacts-menu .wprmp-panel *{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
-#wp-ru-max-widget #wp-ru-max-contacts-menu .wprmp-panel-brand{display:flex;align-items:center;gap:9px;padding-right:20px}
+#wp-ru-max-widget #wp-ru-max-contacts-menu .wprmp-panel-brand{display:flex;align-items:center;gap:9px;padding-right:20px;margin-bottom:16px}
 #wp-ru-max-widget #wp-ru-max-contacts-menu .wprmp-brand-symbol{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--wprmp-bg);color:var(--wprmp-color);font-size:10px;font-weight:800}
 #wp-ru-max-widget #wp-ru-max-contacts-menu .wprmp-panel h3{margin:0 0 2px;color:#222;font-size:16px}
 #wp-ru-max-widget #wp-ru-max-contacts-menu .wprmp-panel-brand small{display:block;color:#16a05d;font-size:11px}
