@@ -1,4 +1,4 @@
-/* WP Ru-max Chat Widget v1.0.72 — plugin release. */
+/* WP Ru-max Chat Widget v1.0.73 — plugin release. */
 (function () {
     'use strict';
 
@@ -443,7 +443,10 @@
         var title = panel.querySelector('.wprmp-panel-brand h3');
         var status = panel.querySelector('.wprmp-panel-brand small');
         if (title) title.textContent = mode === 'contact_form' ? 'Форма обратной связи' : 'Живой чат';
-        if (status) status.textContent = mode === 'contact_form' ? 'Обычная заявка без переписки' : (cfg.managerOnline ? 'Менеджер онлайн' : 'Сообщение попадёт менеджеру');
+        if (status) {
+            status.textContent = mode === 'contact_form' ? '' : (cfg.managerOnline ? 'Менеджер онлайн' : 'Сообщение попадёт менеджеру');
+            status.style.display = mode === 'contact_form' ? 'none' : '';
+        }
         var channel = panel.querySelector('input[name="channel"]');
         if (channel) channel.value = mode;
         var consent = panel.querySelector('.wprmp-consents');
