@@ -15,6 +15,7 @@ class WP_Ru_Max_Updater {
     private $cache_ttl = 43200; // 12 часов
     private $was_active = false;
     private $was_network_active = false;
+    private $pending_version = '';
 
     public function __construct( $plugin_file, $current_version ) {
         $this->plugin_file     = $plugin_file;
@@ -23,10 +24,10 @@ class WP_Ru_Max_Updater {
         $this->cache_key       = 'wp_ru_max_github_update';
 
         // Одноразовый сброс старого кэша проверки обновлений
-        if ( get_option( 'wp_ru_max_updater_cache_reset_v2' ) !== '1' ) {
+        if ( get_option( 'wp_ru_max_updater_cache_reset_v3' ) !== '1' ) {
             delete_transient( $this->cache_key );
             delete_site_transient( 'update_plugins' );
-            update_option( 'wp_ru_max_updater_cache_reset_v2', '1' );
+            update_option( 'wp_ru_max_updater_cache_reset_v3', '1' );
         }
 
         add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'check_update' ) );
@@ -108,6 +109,7 @@ class WP_Ru_Max_Updater {
         $latest_version = $this->normalize_version( $release['tag_name'] );
 
         if ( version_compare( $latest_version, $this->current_version, '>' ) ) {
+            $this->pending_version = $latest_version;
             if ( isset( $transient->no_update ) && is_array( $transient->no_update ) ) {
                 unset( $transient->no_update[ $this->plugin_slug ] );
             }
@@ -127,6 +129,7 @@ class WP_Ru_Max_Updater {
                 'banners'      => array(),
             );
         } else {
+            $this->pending_version = '';
             // WordPress may retain the previous response entry in the site
             // transient after a successful update. Remove it explicitly;
             // otherwise the same update is offered again until the second
@@ -253,6 +256,46 @@ class WP_Ru_Max_Updater {
             return new WP_Error( 'rename_failed', 'WP Ru-max: не удалось переименовать папку плагина после обновления.' );
         }
 
+        // Do not report a successful update when GitHub's tag still points to
+        // an older commit/package. This also catches a recreated Release whose
+        // source tag was not moved to the corrected commit.
+        $expected_version = $this->pending_version;
+        if ( '' === $expected_version ) {
+            $release = $this->get_github_release();
+            if ( ! empty( $release['tag_name'] ) ) {
+                $expected_version = $this->normalize_version( $release['tag_name'] );
+            }
+        }
+
+        $installed_plugin_file = trailingslashit( $plugin_folder ) . basename( $this->plugin_slug );
+        if ( '' !== $expected_version && is_readable( $installed_plugin_file ) && function_exists( 'get_file_data' ) ) {
+            $installed_plugin_data = get_file_data( $installed_plugin_file, array( 'Version' => 'Version' ), false );
+            $installed_version     = ! empty( $installed_plugin_data['Version'] )
+                ? $this->normalize_version( $installed_plugin_data['Version'] )
+                : '';
+
+            if ( $installed_version !== $expected_version ) {
+                if ( $this->was_active ) {
+                    if ( ! function_exists( 'activate_plugin' ) ) {
+                        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+                    }
+                    $activate_result = activate_plugin( $this->plugin_slug, '', $this->was_network_active );
+                    if ( is_wp_error( $activate_result ) ) {
+                        error_log( 'WP Ru-max updater: реактивация после несовпадения версии не удалась — ' . $activate_result->get_error_message() );
+                    }
+                }
+
+                return new WP_Error(
+                    'installed_version_mismatch',
+                    sprintf(
+                        'WP Ru-max: GitHub предлагает версию %1$s, но в ZIP-архиве установлена версия %2$s. Проверьте тег релиза и его исходный коммит.',
+                        esc_html( $expected_version ),
+                        esc_html( $installed_version ? $installed_version : 'не определена' )
+                    )
+                );
+            }
+        }
+
         // Возвращаем только прежнее состояние. Обновление не должно
         // неожиданно активировать плагин, который был отключён администратором.
         if ( $this->was_active ) {
@@ -268,6 +311,7 @@ class WP_Ru_Max_Updater {
         // Do not leave the old response object in the site transient. Core
         // normally refreshes it too, but custom update filters and older
         // WordPress versions can otherwise show the same release again.
+        delete_transient( $this->cache_key );
         delete_site_transient( 'update_plugins' );
 
         // The third argument is input install-result data. The filter itself
