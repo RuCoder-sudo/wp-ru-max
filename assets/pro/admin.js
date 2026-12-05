@@ -1,4 +1,4 @@
-/* WP Ru-max PRO admin v1.0.73 — configurable message field and form order. */
+/* WP Ru-max PRO admin v1.0.75 — configurable message field and form order. */
 jQuery(function ($) {
   var liveChatPane = $('.wprmp-pane[data-wprmp-pane="livechat"]');
   var messagesPane = $('.wprmp-pane[data-wprmp-pane="messages"]');
