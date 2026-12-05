@@ -1,4 +1,4 @@
-/* WP Ru-max Chat Widget v1.0.73 — plugin release. */
+/* WP Ru-max Chat Widget v1.0.75 — plugin release. */
 (function () {
     'use strict';
 
