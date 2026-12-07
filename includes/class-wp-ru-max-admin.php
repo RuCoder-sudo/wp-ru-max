@@ -1536,6 +1536,13 @@ jQuery(function($){
             <h3>История версий</h3>
             <p>Полную историю версий можно посмотреть в <a href="https://github.com/RuCoder-sudo/wp-ru-max/releases" target="_blank" rel="noopener">GitHub Releases</a>.</p>
 
+            <h4 style="margin-bottom:4px;">Версия 1.0.76</h4>
+            <ul style="margin-left:20px;list-style:disc;margin-bottom:16px;">
+                <li><strong>Исправлено:</strong> ссылки публикаций с IDN-доменами отображаются с кириллическим доменом вместо punycode.</li>
+                <li><strong>Исправлено:</strong> Unicode-ссылки сохраняют путь, параметры и фрагмент и остаются кликабельными.</li>
+                <li><strong>Улучшено:</strong> преобразование работает с PHP intl и имеет встроенный резервный декодер, если intl не установлен.</li>
+            </ul>
+
             <h4 style="margin-bottom:4px;">Версия 1.0.75</h4>
             <ul style="margin-left:20px;list-style:disc;margin-bottom:16px;">
                 <li><strong>Исправлено:</strong> версия updater теперь берётся из заголовка основного файла и синхронизируется с PRO-модулем.</li>
@@ -6067,7 +6074,7 @@ jQuery(function($){
         $autopost_config = WP_Ru_Max_Auto_Posting::instance()->get_post_config( $post_id );
         $preferences = $this->get_autopost_preferences( $post_id );
         $title = esc_attr( get_the_title( $post_id ) );
-        $url   = esc_attr( get_permalink( $post_id ) );
+        $url   = esc_attr( WP_Ru_Max_Social_Poster::human_readable_url( get_permalink( $post_id ) ) );
         echo '<button type="button" class="wp-ru-max-qs-btn"'
             . ' data-post-id="' . intval( $post_id ) . '"'
             . ' data-title="' . $title . '"'
