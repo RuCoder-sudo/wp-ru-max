@@ -45,7 +45,7 @@ class WP_Ru_Max_Share {
             return $content;
         }
 
-        $url   = esc_url( get_permalink() );
+        $url   = esc_url( WP_Ru_Max_Social_Poster::human_readable_url( get_permalink() ) );
         $title = esc_attr( get_the_title() );
         $icon  = esc_url( WP_RU_MAX_PLUGIN_URL . 'assets/max-32x32.png' );
 
