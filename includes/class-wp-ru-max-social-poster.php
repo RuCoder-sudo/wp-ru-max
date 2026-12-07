@@ -1837,6 +1837,248 @@ class WP_Ru_Max_Social_Poster {
     }
 
     /**
+     * Преобразует ASCII-представление IDN-домена (xn--) в читаемый Unicode URL.
+     *
+     * Ссылки остаются обычными HTTP(S)-ссылками: браузер сам преобразует
+     * кириллический домен в punycode для DNS. Встроенный декодер нужен как
+     * резервный вариант, если на сервере PHP не установлен модуль intl.
+     *
+     * @param string $url URL публикации.
+     * @return string
+     */
+    public static function human_readable_url( $url ) {
+        $url   = (string) $url;
+        $parts = parse_url( $url );
+
+        if (
+            ! is_array( $parts )
+            || empty( $parts['scheme'] )
+            || ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true )
+            || empty( $parts['host'] )
+            || false === stripos( $parts['host'], 'xn--' )
+            || isset( $parts['user'] )
+            || isset( $parts['pass'] )
+        ) {
+            return $url;
+        }
+
+        $host = self::idn_host_to_utf8( $parts['host'] );
+        if ( ! is_string( $host ) || '' === $host ) {
+            return $url;
+        }
+
+        $readable_url = strtolower( $parts['scheme'] ) . '://' . $host;
+        if ( isset( $parts['port'] ) ) {
+            $readable_url .= ':' . (int) $parts['port'];
+        }
+        if ( isset( $parts['path'] ) ) {
+            $readable_url .= $parts['path'];
+        }
+        if ( array_key_exists( 'query', $parts ) ) {
+            $readable_url .= '?' . $parts['query'];
+        }
+        if ( array_key_exists( 'fragment', $parts ) ) {
+            $readable_url .= '#' . $parts['fragment'];
+        }
+
+        return $readable_url;
+    }
+
+    /**
+     * Декодирует punycode-метки домена с использованием intl или RFC 3492.
+     *
+     * @param string $host ASCII hostname.
+     * @return string|false
+     */
+    private static function idn_host_to_utf8( $host ) {
+        if ( function_exists( 'idn_to_utf8' ) && defined( 'INTL_IDNA_VARIANT_UTS46' ) ) {
+            $info = array();
+            $idn  = @idn_to_utf8( $host, 0, INTL_IDNA_VARIANT_UTS46, $info );
+            if ( is_string( $idn ) && '' !== $idn && empty( $info['errors'] ) ) {
+                return $idn;
+            }
+        }
+
+        $labels = explode( '.', $host );
+        foreach ( $labels as &$label ) {
+            if ( 0 === stripos( $label, 'xn--' ) ) {
+                $label = self::decode_punycode_label( substr( $label, 4 ) );
+                if ( false === $label ) {
+                    return false;
+                }
+            }
+        }
+        unset( $label );
+
+        return implode( '.', $labels );
+    }
+
+    /**
+     * Декодирует одну метку Punycode по RFC 3492.
+     *
+     * @param string $input Punycode без префикса xn--.
+     * @return string|false
+     */
+    private static function decode_punycode_label( $input ) {
+        if ( '' === $input ) {
+            return false;
+        }
+
+        $output    = array();
+        $delimiter = strrpos( $input, '-' );
+        $index     = 0;
+
+        if ( false !== $delimiter ) {
+            $basic = substr( $input, 0, $delimiter );
+            for ( $j = 0, $basic_length = strlen( $basic ); $j < $basic_length; $j++ ) {
+                $codepoint = ord( $basic[ $j ] );
+                if ( $codepoint > 0x7f ) {
+                    return false;
+                }
+                $output[] = $codepoint;
+            }
+            $index = $delimiter + 1;
+        }
+
+        $n     = 128;
+        $i     = 0;
+        $bias  = 72;
+        $length = strlen( $input );
+
+        while ( $index < $length ) {
+            $old_i = $i;
+            $weight = 1;
+
+            for ( $k = 36; ; $k += 36 ) {
+                if ( $index >= $length ) {
+                    return false;
+                }
+
+                $digit = self::punycode_digit( ord( $input[ $index++ ] ) );
+                if ( false === $digit || $digit > intdiv( PHP_INT_MAX - $i, $weight ) ) {
+                    return false;
+                }
+                $i += $digit * $weight;
+
+                if ( $k <= $bias ) {
+                    $threshold = 1;
+                } elseif ( $k >= $bias + 26 ) {
+                    $threshold = 26;
+                } else {
+                    $threshold = $k - $bias;
+                }
+
+                if ( $digit < $threshold ) {
+                    break;
+                }
+
+                $factor = 36 - $threshold;
+                if ( $weight > intdiv( PHP_INT_MAX, $factor ) ) {
+                    return false;
+                }
+                $weight *= $factor;
+            }
+
+            $point_count = count( $output ) + 1;
+            $bias        = self::adapt_punycode_bias( $i - $old_i, $point_count, 0 === $old_i );
+            $increment   = intdiv( $i, $point_count );
+            if ( $increment > 0x10ffff - $n ) {
+                return false;
+            }
+            $n = $n + $increment;
+            $i = $i % $point_count;
+
+            array_splice( $output, $i, 0, array( $n ) );
+            $i++;
+        }
+
+        if ( empty( $output ) ) {
+            return false;
+        }
+
+        $decoded = '';
+        foreach ( $output as $codepoint ) {
+            $character = self::unicode_codepoint_to_utf8( $codepoint );
+            if ( false === $character ) {
+                return false;
+            }
+            $decoded .= $character;
+        }
+
+        return $decoded;
+    }
+
+    /**
+     * Преобразует символ Punycode в числовое значение.
+     *
+     * @param int $character ASCII-код символа.
+     * @return int|false
+     */
+    private static function punycode_digit( $character ) {
+        if ( $character >= 97 && $character <= 122 ) {
+            return $character - 97;
+        }
+        if ( $character >= 65 && $character <= 90 ) {
+            return $character - 65;
+        }
+        if ( $character >= 48 && $character <= 57 ) {
+            return $character - 48 + 26;
+        }
+
+        return false;
+    }
+
+    /**
+     * Вычисляет новый bias по RFC 3492.
+     *
+     * @param int  $delta     Смещение.
+     * @param int  $points    Число кодовых точек.
+     * @param bool $first_time Первая итерация.
+     * @return int
+     */
+    private static function adapt_punycode_bias( $delta, $points, $first_time ) {
+        $delta = $first_time ? intdiv( $delta, 700 ) : intdiv( $delta, 2 );
+        $delta += intdiv( $delta, $points );
+        $k      = 0;
+
+        while ( $delta > 455 ) {
+            $delta = intdiv( $delta, 35 );
+            $k    += 36;
+        }
+
+        return $k + intdiv( 36 * $delta, $delta + 38 );
+    }
+
+    /**
+     * Кодирует Unicode code point в UTF-8 без зависимости от mbstring.
+     *
+     * @param int $codepoint Unicode code point.
+     * @return string|false
+     */
+    private static function unicode_codepoint_to_utf8( $codepoint ) {
+        if ( $codepoint < 0 || $codepoint > 0x10ffff || ( $codepoint >= 0xd800 && $codepoint <= 0xdfff ) ) {
+            return false;
+        }
+        if ( $codepoint <= 0x7f ) {
+            return chr( $codepoint );
+        }
+        if ( $codepoint <= 0x7ff ) {
+            return chr( 0xc0 | ( $codepoint >> 6 ) )
+                . chr( 0x80 | ( $codepoint & 0x3f ) );
+        }
+        if ( $codepoint <= 0xffff ) {
+            return chr( 0xe0 | ( $codepoint >> 12 ) )
+                . chr( 0x80 | ( ( $codepoint >> 6 ) & 0x3f ) )
+                . chr( 0x80 | ( $codepoint & 0x3f ) );
+        }
+
+        return chr( 0xf0 | ( $codepoint >> 18 ) )
+            . chr( 0x80 | ( ( $codepoint >> 12 ) & 0x3f ) )
+            . chr( 0x80 | ( ( $codepoint >> 6 ) & 0x3f ) )
+            . chr( 0x80 | ( $codepoint & 0x3f ) );
+    }
+
+    /**
      * Добавляет UTM-параметры и/или уникальный суффикс к URL.
      *
      * @param string     $url    Исходный URL
@@ -1853,6 +2095,6 @@ class WP_Ru_Max_Social_Poster {
             $separator = strpos( $url, '?' ) !== false ? '&' : '?';
             $url      .= $separator . '_wprumax=' . substr( md5( uniqid( '', true ) ), 0, 6 );
         }
-        return $url;
+        return self::human_readable_url( $url );
     }
 }
