@@ -820,6 +820,7 @@ class WP_Ru_Max_Post_Sender {
             $btn['url'] = preg_replace_callback( '/\{encode:([^}]+)\}/', function( $m ) {
                 return urlencode( $m[1] );
             }, $btn['url'] );
+            $btn['url'] = WP_Ru_Max_Social_Poster::human_readable_url( $btn['url'] );
         }
         unset( $btn );
 
@@ -860,7 +861,7 @@ class WP_Ru_Max_Post_Sender {
         }
 
         $title    = get_the_title( $post );
-        $url      = get_permalink( $post );
+        $url      = WP_Ru_Max_Social_Poster::human_readable_url( get_permalink( $post ) );
         $excerpt  = has_excerpt( $post ) ? get_the_excerpt( $post ) : wp_trim_words( strip_tags( $post->post_content ), 100 );
         $excerpt  = wp_strip_all_tags( $excerpt );
         $author   = get_the_author_meta( 'display_name', $post->post_author );
@@ -1096,7 +1097,7 @@ class WP_Ru_Max_Post_Sender {
         return array(
             'title'   => get_the_title( $post ),
             'text'    => $this->build_post_message( $post, false, $settings ),
-            'url'     => get_permalink( $post ),
+            'url'     => WP_Ru_Max_Social_Poster::human_readable_url( get_permalink( $post ) ),
             'image'   => $image,
             'buttons' => $this->get_buttons( $settings, $post ),
         );
