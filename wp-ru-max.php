@@ -3,7 +3,7 @@
  * Plugin Name:       WP Ru-max
  * Plugin URI:        https://max-wp.ru
  * Description:       Интеграция WordPress с мессенджером MAX (max.ru) — автопубликация записей, пересылка уведомлений WooCommerce / CF7 / Jetpack / Elementor и настраиваемый чат-виджет с анимацией и звуком. Поддерживает WordPress Multisite (мультисайт) и поддомены.
- * Version:           1.0.75
+ * Version:           1.0.76
  * Author:            Сергей Солошенко (RuCoder)
  * Author URI:        https://fixcoder.ru/
  * License:           GPL v2 or later
@@ -88,7 +88,7 @@ if ( ! defined( 'WP_RU_MAX_VERSION' ) ) {
         : array();
     $wp_ru_max_header_version = ! empty( $wp_ru_max_header['Version'] )
         ? $wp_ru_max_header['Version']
-        : '1.0.75';
+        : '1.0.76';
     define( 'WP_RU_MAX_VERSION', $wp_ru_max_header_version );
 }
 if ( ! defined( 'WP_RU_MAX_PLUGIN_FILE' ) ) define( 'WP_RU_MAX_PLUGIN_FILE', __FILE__ );
